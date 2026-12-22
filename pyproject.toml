@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "grandakun-zbrush-mcp"
-version = "0.1.0"
+version = "0.1.1"
 description = "Local stdio MCP server for Maxon ZBrush"
 readme = "README.md"
 requires-python = ">=3.9"
@@ -20,4 +20,4 @@ py-modules = ["ops", "server", "zbrush_mcp_cli"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
-python_files = ["test_cli.py"]
+python_files = ["test_cli.py", "test_bridge_deadline.py"]

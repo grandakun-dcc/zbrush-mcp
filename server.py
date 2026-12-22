@@ -20,7 +20,7 @@ import traceback
 import ops
 
 SERVER_NAME = "zbrush"
-SERVER_VERSION = "0.1.0"
+SERVER_VERSION = "0.1.1"
 BRIDGE_HOST = os.environ.get("ZBRUSH_BRIDGE_HOST", "127.0.0.1")
 BRIDGE_PORT = int(os.environ.get("ZBRUSH_BRIDGE_PORT", "9876"))
 CONNECT_TIMEOUT = float(os.environ.get("ZBRUSH_CONNECT_TIMEOUT", "5"))
@@ -127,12 +127,12 @@ _next_id.value = 0
 def bridge_call(method, params=None, timeout=None):
     """Send one JSON-RPC request to the ZBrush bridge and return its result."""
     timeout = float(timeout or DEFAULT_TIMEOUT)
-    params = dict(params or {})
+    payload = {"jsonrpc": "2.0", "id": _next_id(), "method": method, "params": dict(params or {})}
     if method != "ping":
-        deadline = time.time() + timeout - 2.0
-        if deadline > time.time():
-            params.setdefault("deadline_unix_ms", int(deadline * 1000))
-    payload = {"jsonrpc": "2.0", "id": _next_id(), "method": method, "params": params}
+        # The bridge reads this envelope field before dispatching method params.
+        # Reserve time for the expiry reply even when the timeout is short.
+        margin = min(2.0, timeout / 10)
+        payload["deadline_unix_ms"] = int((time.time() + timeout - margin) * 1000)
     raw = (json.dumps(payload, ensure_ascii=False) + "\n").encode("utf-8")
 
     try:

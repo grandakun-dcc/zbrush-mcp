@@ -54,7 +54,7 @@ ZBrush 2027 内嵌 Python 3.11.9 / zbrush.commands
 
 - 传输：TCP，默认端口 9876（`DCC_MCP_ZBRUSH_SOCKET_PORT` 覆盖），**一行一条 JSON**，读到 `\n` 为止，回一行。
 - 信封：标准 JSON-RPC 2.0，`{"jsonrpc":"2.0","id":N,"method":"...","params":{...}}`。
-- 可选 `params.deadline_unix_ms`（毫秒时间戳）：桥会在超时前拒绝执行，避免"迟到的请求仍然跑"。
+- 除 `ping` 外，服务端将 `deadline_unix_ms`（Unix 毫秒时间戳）写在与 `method` 同级的请求顶层。桥在接收和主线程取出请求时检查截止时间。过期且尚未开始的请求返回 `-32004`。已开始的操作可能继续执行，超时后需核对场景，不能自动重试。
 - 方法表（`_handle_zbrush_request` :98-163）：
 
 | method | 关键参数 |
