@@ -1,7 +1,7 @@
 """ZBrush socket bridge plugin for sidecar MCP mode.
 
 Copy this file into ZStartup/ZPlugs64 or expose it via ZBRUSH_PLUGIN_PATH.
-It listens on TCP port 9876 (override with DCC_MCP_ZBRUSH_SOCKET_PORT) and
+It listens on TCP port 9877 (override with DCC_MCP_ZBRUSH_SOCKET_PORT) and
 executes JSON-RPC requests against ``zbrush.commands``.
 
 Registers a top-level DCC MCP palette with Copy Instance ID, Server Info, and
@@ -1277,7 +1277,7 @@ def bootstrap_bridge() -> Optional[threading.Thread]:
     if __name__ != "__main__" and not _running_in_zbrush():
         return None
     host = os.environ.get("DCC_MCP_ZBRUSH_SOCKET_HOST", "127.0.0.1")
-    port = _env_int("DCC_MCP_ZBRUSH_SOCKET_PORT", 9876)
+    port = _env_int("DCC_MCP_ZBRUSH_SOCKET_PORT", 9877)
     try:
         if not _install_menu():
             _mark("menu registration returned false")

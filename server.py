@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """ZBrush MCP server — standard stdio transport, pure stdlib.
 
-Chain:  MCP client --stdio(JSON-RPC/line)--> this server --TCP 127.0.0.1:9876--> ZBrush plugin.
+Chain:  MCP client --stdio(JSON-RPC/line)--> this server --TCP 127.0.0.1:9877--> ZBrush plugin.
 
 Design rules
 - No persistent state: no sqlite, no registry, no log files. Logs go to stderr.
@@ -20,9 +20,9 @@ import traceback
 import ops
 
 SERVER_NAME = "zbrush"
-SERVER_VERSION = "0.1.1"
+SERVER_VERSION = "0.2.0"
 BRIDGE_HOST = os.environ.get("ZBRUSH_BRIDGE_HOST", "127.0.0.1")
-BRIDGE_PORT = int(os.environ.get("ZBRUSH_BRIDGE_PORT", "9876"))
+BRIDGE_PORT = int(os.environ.get("ZBRUSH_BRIDGE_PORT", "9877"))
 CONNECT_TIMEOUT = float(os.environ.get("ZBRUSH_CONNECT_TIMEOUT", "5"))
 DEFAULT_TIMEOUT = float(os.environ.get("ZBRUSH_TIMEOUT", "120"))
 LONG_TIMEOUT = float(os.environ.get("ZBRUSH_LONG_TIMEOUT", "900"))

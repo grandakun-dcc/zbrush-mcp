@@ -1,13 +1,13 @@
 # zbrush-mcp
 
-一个**标准 MCP（stdio）**服务器，直连 ZBrush 内置的 JSON-RPC 桥（TCP 127.0.0.1:9876），
+一个**标准 MCP（stdio）**服务器，直连 ZBrush 内置的 JSON-RPC 桥（TCP 127.0.0.1:9877），
 不依赖 dcc-mcp 的 sidecar / registry / gateway / job 库。
 
 本项目以 MIT License 开源；内置的 ZBrush 桥副本同样来自 MIT 授权项目，
 详见 `THIRD_PARTY_NOTICES.md`。
 
     DSH (MCP client)  --stdio, one JSON-RPC per line-->  server.py
-                      --TCP 127.0.0.1:9876-->  ZBrush 插件 --Python SDK-->  ZBrush
+                      --TCP 127.0.0.1:9877-->  ZBrush 插件 --Python SDK-->  ZBrush
 
 - 无持久状态：日志走 stderr，状态只在内存，产物路径由调用方给绝对路径。
 - 不写任何用户目录，因此不受 workspace 写限制。
@@ -31,11 +31,29 @@
 
 ## 启动
 
-推荐安装为稳定命令入口：
+### 安装与升级到 v0.2.0
 
-    powershell -ExecutionPolicy Bypass -File scripts/install.ps1
-    zbrush-mcp doctor
-    zbrush-mcp serve
+ZBrush 单装和与 Blender 共存时都使用 `127.0.0.1:9877`。Blender 保留 `127.0.0.1:9876`。
+旧版服务端和桥默认都走 9876，升级时请同时切换，避免误连其他软件。
+
+1. 保存工作并关闭 ZBrush，备份原桥和启动文件。从同一版本的仓库运行以下 PowerShell 命令。
+
+   ```powershell
+   $root = Join-Path $env:LOCALAPPDATA 'Grandakun-DCC\zbrush'
+   & .\scripts\install.ps1 -InstallRoot $root
+   $zb = Join-Path $root 'venv\Scripts\zbrush-mcp.exe'
+   ```
+
+2. 将 [third_party](third_party/) 中的 `dcc_mcp_zbrush_socket_bridge.py` 安装或更新到
+   `%APPDATA%\Maxon\Maxon ZBrush <版本>\Python\`。首次安装需引入同目录的
+   `init.py` 启动段，保留已有内容，避免重复导入。仅重装服务端不会更新桥。
+3. 旧配置如显式指定了 9876，清除该覆盖或同时将 ZBrush 启动环境的
+   `DCC_MCP_ZBRUSH_SOCKET_PORT` 和 MCP 服务的 `ZBRUSH_BRIDGE_PORT` 改成 9877。
+   默认安装无需设置这两个变量。保留自定义端口时两端须一致。
+4. 重开 ZBrush，确认监听进程后执行 `& $zb doctor --port 9877`，客户端用
+   `$zb` 的绝对路径和参数 `serve`。重载客户端，用 `zbrush_session` 与 `zbrush_scene`
+   核实实际进程和场景。自定义端口可用 `doctor --port <端口>` 明确指定。
+5. 回退时一起恢复旧服务端、备份的桥和原端口设置，并检查 Blender 端口。
 
 `doctor` 只检查本机桥端口是否可达，不修改 ZBrush 文档。历史
 `tests/test_m*.py` 与 `tests/ops_smoke*.py` 是需要运行中 ZBrush 的真实验收脚本；
@@ -50,7 +68,7 @@
 | 变量 | 默认 | 说明 |
 | --- | --- | --- |
 | ZBRUSH_BRIDGE_HOST | 127.0.0.1 | 桥地址（只允许本机） |
-| ZBRUSH_BRIDGE_PORT | 9876 | 桥端口（与插件一致） |
+| ZBRUSH_BRIDGE_PORT | 9877 | 桥端口（与插件一致） |
 | ZBRUSH_CONNECT_TIMEOUT | 5 | 建立桥连接的等待时间（秒） |
 | ZBRUSH_TIMEOUT | 120 | 默认请求的等待时间（秒） |
 | ZBRUSH_LONG_TIMEOUT | 900 | 重拓扑、烘焙等基础长任务的等待时间（秒） |
@@ -64,7 +82,7 @@
     mcp_connector_import_json({ "mcpServers": { "zb": {
       "command": "zbrush-mcp",
       "args": ["serve"],
-      "env": { "ZBRUSH_BRIDGE_PORT": "9876" } } } })
+      "env": { "ZBRUSH_BRIDGE_PORT": "9877" } } } })
 
 注册后可见 **29** 个 zb* 工具（15 个基础 + 14 个高层 op）。
 改完 server.py / ops.py 必须重新连接一次连接器，聊天里的工具表才会换成新的。
@@ -170,7 +188,7 @@ op 失败时返回 MCP `isError: true`，text 里是结构化 JSON（`error` / `
 
 | 现象 | 原因 | 处理 |
 | --- | --- | --- |
-| BRIDGE_UNREACHABLE | ZBrush 未开 / 插件未加载 / 端口不同 | 在 ZBrush 里确认插件加载，`netstat -ano | findstr :9876` |
+| BRIDGE_UNREACHABLE | ZBrush 未开 / 插件未加载 / 端口不同 | 在 ZBrush 里确认插件加载，`netstat -ano | findstr :9877` |
 | BRIDGE_BUSY | 上一个请求还在跑（常见：模态框卡住） | 看 ZBrush 窗口有没有弹框，点掉再发 |
 | ETIMEDOUT | 脚本仍在主线程执行 | 先 `zbrush_session` 看 `busy`，别重复发 |
 | 笔画没反应 | 在遮罩里 / 子工具不可见 / Zsub 且 Z 太小 | `zbrush_mask clear`、看小眼睛、Z 加回 Zadd |

@@ -1,7 +1,7 @@
 param(
     [string]$InstallRoot = "$env:LOCALAPPDATA\Grandakun-DCC\zbrush",
-    [string]$HostName = "127.0.0.1",
-    [int]$Port = 9876
+    [string]$HostName,
+    [ValidateRange(1, 65535)][int]$Port
 )
 
 $command = Join-Path $InstallRoot "venv\Scripts\zbrush-mcp.exe"
@@ -9,5 +9,8 @@ if (-not (Test-Path -LiteralPath $command)) {
     throw "zbrush-mcp is not installed at $command"
 }
 
-& $command doctor --host $HostName --port $Port
+$doctorArgs = @("doctor")
+if ($PSBoundParameters.ContainsKey("HostName")) { $doctorArgs += @("--host", $HostName) }
+if ($PSBoundParameters.ContainsKey("Port")) { $doctorArgs += @("--port", $Port) }
+& $command @doctorArgs
 exit $LASTEXITCODE

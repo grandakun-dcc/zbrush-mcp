@@ -26,8 +26,8 @@ def main(argv: list[str] | None = None) -> int:
 
     subparsers.add_parser("serve", help="Run the MCP stdio server")
     doctor = subparsers.add_parser("doctor", help="Check the local ZBrush bridge")
-    doctor.add_argument("--host", default="127.0.0.1")
-    doctor.add_argument("--port", type=int, default=9876)
+    doctor.add_argument("--host", default=server.BRIDGE_HOST)
+    doctor.add_argument("--port", type=int, default=server.BRIDGE_PORT)
     doctor.add_argument("--timeout", type=float, default=1.0)
 
     args = parser.parse_args(argv)

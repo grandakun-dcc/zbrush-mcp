@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""End-to-end smoke test for zbrush-mcp/server.py (stdio MCP -> bridge 9876)."""
+"""End-to-end smoke test for zbrush-mcp/server.py (stdio MCP -> bridge 9877)."""
 import json, os, subprocess, sys, time
 
 PY = sys.executable

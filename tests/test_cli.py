@@ -2,7 +2,12 @@ import ast
 import json
 import re
 import socket
+import subprocess
+import sys
+
 from pathlib import Path
+
+import pytest
 
 import zbrush_mcp_cli
 
@@ -66,6 +71,35 @@ def test_doctor_reports_reachable_bridge(capsys):
         "port": port,
         "status": "reachable",
     }
+
+
+@pytest.mark.parametrize("override, expected", [(None, 9877), ("20123", 20123)])
+def test_bundled_bridge_server_and_doctor_agree(monkeypatch, override, expected):
+    # Exercise the plugin bootstrap without loading the host or binding a port.
+    monkeypatch.setitem(sys.modules, "zbrush.commands", None)
+    from third_party import dcc_mcp_zbrush_socket_bridge as plugin
+
+    for name in ("ZBRUSH_BRIDGE_HOST", "DCC_MCP_ZBRUSH_SOCKET_HOST",
+                 "DCC_MCP_ZBRUSH_BRIDGE_LOG"):
+        monkeypatch.delenv(name, raising=False)
+    for name in ("ZBRUSH_BRIDGE_PORT", "DCC_MCP_ZBRUSH_SOCKET_PORT"):
+        if override is None:
+            monkeypatch.delenv(name, raising=False)
+        else:
+            monkeypatch.setenv(name, override)
+    monkeypatch.setattr(plugin, "_running_in_zbrush", lambda: True)
+    monkeypatch.setattr(plugin, "_install_menu", lambda: True)
+    monkeypatch.setattr(plugin, "_start_bridge", lambda host, port: (host, port))
+    assert plugin.bootstrap_bridge() == ("127.0.0.1", expected)
+
+    # The server reads the environment at import, just like a new MCP process.
+    run = subprocess.run([
+        sys.executable, "-c",
+        "import server, zbrush_mcp_cli as cli; "
+        "cli._doctor = lambda host, port, timeout: print(host, port); "
+        "print(server.BRIDGE_HOST, server.BRIDGE_PORT); cli.main(['doctor'])",
+    ], cwd=Path(zbrush_mcp_cli.__file__).parent, check=True, capture_output=True, text=True)
+    assert run.stdout.splitlines() == [f"127.0.0.1 {expected}"] * 2
 
 
 def test_serve_delegates_to_existing_server(monkeypatch):

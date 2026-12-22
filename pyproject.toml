@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "grandakun-zbrush-mcp"
-version = "0.1.1"
+version = "0.2.0"
 description = "Local stdio MCP server for Maxon ZBrush"
 readme = "README.md"
 requires-python = ">=3.9"
